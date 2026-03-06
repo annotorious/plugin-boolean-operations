@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/plugin-boolean-operations",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Adds functionality to merge and subtract annotation shapes",
   "author": "Rainer Simon",
   "license": "BSD-3-Clause",
@@ -30,16 +30,16 @@
     }
   },
   "devDependencies": {
-    "@annotorious/openseadragon": "^3.6.9",
-    "@annotorious/plugin-tools": "^1.4.3",
-    "@types/node": "^24.2.0",
-    "openseadragon": "^5.0.1",
-    "typescript": "^5.9.2",
-    "vite": "^6.3.5",
+    "@annotorious/openseadragon": "^3.7.22",
+    "@annotorious/plugin-tools": "^1.5.0",
+    "@types/node": "^25.3.5",
+    "openseadragon": ">= ^5.0.0 || >= ^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1",
     "vite-plugin-dts": "^4.5.4"
   },
   "peerDependencies": {
-    "@annotorious/annotorious": "^3.6.9"
+    "@annotorious/annotorious": "^3.7.22"
   },
   "dependencies": {
     "polyclip-ts": "^0.16.8",
