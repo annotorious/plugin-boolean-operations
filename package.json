@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/plugin-boolean-operations",
-  "version": "0.4.0",
+  "version": "4.0.0-preview.1",
   "description": "Adds functionality to merge and subtract annotation shapes",
   "author": "Rainer Simon",
   "license": "BSD-3-Clause",
@@ -15,34 +15,37 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vite build && tsc",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && vitest"
   },
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/index.d.ts",
   "files": [
     "dist"
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/types/index.d.ts",
       "import": "./dist/index.js"
     }
   },
-  "devDependencies": {
-    "@annotorious/openseadragon": "^3.7.22",
-    "@annotorious/plugin-tools": "^1.5.0",
-    "@types/node": "^25.3.5",
-    "openseadragon": ">= ^5.0.0 || >= ^6.0.0",
-    "typescript": "^5.9.3",
-    "vite": "^6.4.1",
-    "vite-plugin-dts": "^4.5.4"
-  },
+  "sideEffects": false,
   "peerDependencies": {
-    "@annotorious/annotorious": "^3.7.22"
+    "@annotorious/core": "^4.0.0-preview.1",
+    "@annotorious/core-image": "^4.0.0-preview.1"
   },
   "dependencies": {
-    "polyclip-ts": "^0.16.8",
-    "simplify-js": "^1.2.4"
+    "polyclip-ts": "^0.16.8"
+  },
+  "devDependencies": {
+    "@annotorious/core": "^4.0.0-preview.1",
+    "@annotorious/core-image": "^4.0.0-preview.1",
+    "@annotorious/openseadragon": "^4.0.0-preview.1",
+    "lucide": "^1.96.0",
+    "openseadragon": "^6.1.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

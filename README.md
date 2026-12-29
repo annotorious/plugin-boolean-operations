@@ -4,10 +4,10 @@ Adds functionality to **merge** and **subtract** annotation shapes.
 
 ![Demo](/screencast.gif "Demo screenshot")
 
-> **Important:** This plugin currently only supports `@annotorious/openseadragon`.
-> Support for plain (JPEG, PNG,...) images is not yet implemented. 
-> [Join the discussion](https://github.com/orgs/annotorious/discussions) if you'd 
-> like to use this with `@annotorious/annotorious` or `@annotorious/react`.
+> **Note:** This version requires Annotorious 4, which is currently available as a preview.
+> For Annotorious 3, use version `0.4.0` of this plugin.
+
+The plugin works with `@annotorious/openseadragon` and `@annotorious/image`.
 
 ## Installation
 
@@ -15,36 +15,35 @@ Adds functionality to **merge** and **subtract** annotation shapes.
 npm install @annotorious/plugin-boolean-operations
 ```
 
-## Usage with OpenSeadragon
+## Usage
 
 ```ts
 import OpenSeadragon from 'openseadragon';
-import { createOSDAnnotator } from '@annotorious/openseadragon';
-import { mountPlugin as mountBooleanPlugin  } from '@annotorious/plugin-boolean-operations';
+import { createOpenSeadragonAnnotator } from '@annotorious/openseadragon';
+import { BooleanOperations } from '@annotorious/plugin-boolean-operations';
 
-import '@annotorious/openseadragon/annotorious-openseadragon.css';
+import '@annotorious/openseadragon/style.css';
 
-/**
- * Important: the plugin requires multi-select to be enabled!
- */
 const viewer = OpenSeadragon({
   /** Your viewer config **/
+});
+
+// Important: the plugin requires multi-select to be enabled!
+const anno = createOpenSeadragonAnnotator(viewer, {
   multiSelect: true
 });
 
-const anno = createOSDAnnotator(viewer, { /* options */ });
-
 // Initialize the plugin
-const plugin = mountBooleanPlugin(anno);
+const booleanOps = BooleanOperations(anno);
 
 // Merge example
 document.getElementById('merge').addEventListener('click', () => {
-  plugin.mergeSelected();
+  booleanOps.mergeSelected();
 });
 
 // Subtract example
 document.getElementById('subtract').addEventListener('click', () => {
-  plugin.subtractSelected();
+  booleanOps.subtractSelected();
 });
 ```
 
@@ -52,9 +51,20 @@ document.getElementById('subtract').addEventListener('click', () => {
 
 | Method | Description |
 |--------|-------------|
+| canMergeSelected() | Checks if the current selection can be merged. |
 | canSubtractSelected() | Checks if the current selection allows subtraction (without producing an empty shape). |
 | mergeSelected(opts?: MergeOptions) | Merges all currently selected annotations. Accepts [MergeOptions](#mergeoptions) to control how annotation bodies are handled. |
 | subtractSelected() | Keeps the first selected annotation, clipping its geometry by subtracting all others. **All other selected annotations are deleted.** Selection order matters. |
+| destroy() | Disposes the plugin. |
+
+Both operations set `modified` and `modifiedBy` on the resulting annotation, the same way as when a user edits a shape.
+
+### Supported selections
+
+`mergeSelected` and `subtractSelected` need at least two selected annotations. They log a warning and leave all annotations unchanged if the selection includes:
+
+- shapes without an area, i.e. points and open polylines
+- annotations on different images (with a different `target.source`)
 
 ### MergeOptions
 
@@ -74,12 +84,18 @@ You can override the merge behavior by passing:
 
 ```ts
 // Keep specific bodies
-plugin.mergeSelected({
+booleanOps.mergeSelected({
   bodies: [myBody1, myBody2]
 });
 
 // Decide dynamically from the selection
-plugin.mergeSelected({
+booleanOps.mergeSelected({
   bodies: selected => selected.flatMap(a => a.bodies.filter(b => b.purpose === 'tagging'))
 });
 ```
+
+## Migrating from 0.x
+
+- Rename `mountPlugin` to `BooleanOperations`.
+- Points, open polylines and annotations on different images are now refused. Previously, points caused an error, and open polylines were closed implicitly.
+- Rectangle rotation is now taken into account.

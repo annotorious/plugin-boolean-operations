@@ -1,73 +1,34 @@
 import type { Geom } from 'polyclip-ts';
-import { approximateAsPolygon, ShapeType } from '@annotorious/annotorious';
-import type { 
-  EllipseGeometry, 
-  ImageAnnotation, 
-  MultiPolygonGeometry, 
-  PolygonGeometry, 
-  PolylineGeometry, 
-  RectangleGeometry 
-} from '@annotorious/annotorious';
+import { approximateAsPolygon, rotateRectangle } from '@annotorious/core-image';
+import type { EllipseGeometry, Shape } from '@annotorious/core-image';
 
-const ellipseToPolygon = (
-  ellipse: EllipseGeometry, 
-  numPoints = 1000
-): [number, number][][]  => {
-  const { cx, cy, rx, ry } = ellipse;
+const ELLIPSE_POINTS = 1000;
 
-  const points: [number, number][] = [];
-  
-  for (let i = 0; i < numPoints; i++) {
-    const angle = (i / numPoints) * 2 * Math.PI;
-    
-    const x = cx + rx * Math.cos(angle);
-    const y = cy + ry * Math.sin(angle);
-    
-    points.push([x, y]);
-  }
-  
-  return [[...points, points[0]]];
-}
+const ellipseToRing = ({ cx, cy, rx, ry }: EllipseGeometry): [number, number][] =>
+  Array.from({ length: ELLIPSE_POINTS }, (_, i) => {
+    const angle = (i / ELLIPSE_POINTS) * 2 * Math.PI;
+    return [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)];
+  });
 
-const multiPolygonToPolygon = (
-  multi: MultiPolygonGeometry
-): [number, number][][][] =>
-  multi.polygons.map(element => 
-    element.rings.map(ring => ring.points)
-  );
-
-const polylineToPolygon = (
-  geom: PolylineGeometry
-): [number, number][][] => {
-  const points = approximateAsPolygon(geom.points, geom.closed);
-  return [points as [number, number][]];
-}
-
-const rectToPolygon = (
-  rect: RectangleGeometry
-): [number, number][][] => ([[
-  [rect.x, rect.y],
-  [rect.x + rect.w, rect.y],
-  [rect.x + rect.w, rect.y + rect.h],
-  [rect.x, rect.y + rect.h],
-  [rect.x, rect.y]
-]]);
-
-/** Returns a polyclip polygon or multipolygon **/
-export const toPolyclip = (annotation: ImageAnnotation): Geom => {
-  const { selector } = annotation.target;
-
-  if (selector.type === ShapeType.ELLIPSE) {
-    return ellipseToPolygon(selector.geometry as EllipseGeometry);
-  } else if (selector.type === ShapeType.MULTIPOLYGON) {
-    return multiPolygonToPolygon(selector.geometry as MultiPolygonGeometry);
-  } else if (selector.type === ShapeType.POLYGON) {
-    return [(selector.geometry as PolygonGeometry).points as [number, number][]];
-  } else if (selector.type === ShapeType.POLYLINE) {
-    return polylineToPolygon(selector.geometry as PolylineGeometry);
-  } else if (selector.type === ShapeType.RECTANGLE) {
-    return rectToPolygon(selector.geometry as RectangleGeometry);
-  } else {
-    console.warn(`[plugin-boolean-operations] Unsupported shape type: ${selector.type}`);
+/** 
+ * Returns a polyclip polygon or multipolygon. Note that polyclip doesn't 
+ * need rings to be closed explicitly.
+ */
+export const toPolyclip = (shape: Shape): Geom => {
+  switch (shape.type) {
+    case 'ELLIPSE':
+      return [ellipseToRing(shape.geometry)];
+    case 'MULTIPOLYGON':
+      return shape.geometry.polygons.map(({ rings }) => rings.map(ring => ring.points));
+    case 'POLYGON':
+      return [shape.geometry.points];
+    case 'POLYLINE':
+      return [approximateAsPolygon(shape.geometry.points, shape.geometry.closed)];
+    case 'RECTANGLE': {
+      const { x, y, w, h, rot } = shape.geometry;
+      return [rotateRectangle(x, y, w, h, rot)];
+    }
+    default:
+      throw new Error(`Unsupported shape type: ${shape.type}`);
   }
 }

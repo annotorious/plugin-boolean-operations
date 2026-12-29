@@ -1,23 +1,24 @@
 {
   "compilerOptions": {
-    "allowJs": true,
-    "baseUrl": ".",
-    "checkJs": true,
-    "composite": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "ignoreDeprecations": "5.0",
-    "incremental": true,
-    "isolatedModules": true,
+    "target": "ES2023",
     "module": "ESNext",
-    "moduleResolution": "Node",
-    "outDir": "./dist",
+    "moduleResolution": "Bundler",
+    "moduleDetection": "force",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
     "resolveJsonModule": true,
-    "skipLibCheck": false,
-    "sourceMap": true,
-    "target": "ESNext",
-    "verbatimModuleSyntax": true
+    "skipLibCheck": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./dist/types",
+    "rootDir": "./src"
   },
-  "include": ["./src/**/*"],
-  "exclude": ["./node_modules", "./dist"]
+  "include": ["src"]
 }
