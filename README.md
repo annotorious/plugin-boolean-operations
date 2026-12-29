@@ -94,6 +94,8 @@ booleanOps.mergeSelected({
 });
 ```
 
+Bodies taken over from the deleted annotations get a new ID. Bodies of the first annotation, and new bodies you pass in, keep theirs.
+
 ## Migrating from 0.x
 
 - Rename `mountPlugin` to `BooleanOperations`.

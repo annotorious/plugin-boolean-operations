@@ -5,6 +5,11 @@ import type { RuntimeImageAnnotation, Shape } from '@annotorious/core-image';
 import { canCombine, toPolyclip, toShape } from './utils';
 import type { BooleanOperationsAnnotator, BooleanOperationsInstance, MergeOptions } from './types';
 
+// Core gives W3C bodies without an ID a generated `temp-` ID, and removes it again
+// on export. The prefix must be kept, or the new ID would show up in the exported body.
+const mintBodyId = (originalId: string) =>
+  originalId.startsWith('temp-') ? `temp-${crypto.randomUUID()}` : crypto.randomUUID();
+
 /** Merge and subtract the shapes of selected annotations **/
 export const BooleanOperations = (anno: BooleanOperationsAnnotator): BooleanOperationsInstance => {
 
@@ -36,14 +41,20 @@ export const BooleanOperations = (anno: BooleanOperationsAnnotator): BooleanOper
   ) => {
     if (!first) return;
 
-    // Delete first, then update! Deleting an annotation un-indexes its bodies. In 
-    // reverse order, bodies merged into the first annotation would vanish from the index.
+    // A body belongs to exactly one annotation. Bodies taken over from the
+    // deleted annotations are therefore copies, and need an ID of their own.
+    const deletedBodyIds = new Set(others.flatMap(a => a.bodies.map(b => b.id)));
+
     store.deleteAnnotations(others.map(a => a.id));
 
     store.updateAnnotation({
       ...first,
       bodies: bodies
-        ? bodies.map(body => ({ ...body, annotationId: first.id }))
+        ? bodies.map(body => ({
+            ...body,
+            id: deletedBodyIds.has(body.id) ? mintBodyId(body.id) : body.id,
+            annotationId: first.id
+          }))
         : first.bodies,
       target: applyModified({ ...first.target, selector }, anno.getUser())
     });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AnnotatorPlugin } from '@annotorious/core';
+import { parseW3CBodies, serializeW3CBodies, type AnnotatorPlugin } from '@annotorious/core';
 import { computeArea, type RuntimeImageAnnotation } from '@annotorious/core-image';
 import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { BooleanOperations } from '../src';
@@ -99,26 +99,56 @@ describe('mergeSelected', () => {
     expect(Math.abs(computeArea(selectorOf('a')) - expected) / expected).toBeLessThan(0.01);
   });
 
-  it('merges bodies by default, and keeps them in the store index', () => {
+  it('merges bodies by default, with new IDs for those from deleted annotations', () => {
     const { plugin, store } = setup(overlapping());
     plugin.mergeSelected();
 
     const { bodies } = store.getAnnotation('a')!;
-    expect(bodies.map(b => b.id)).toEqual(['a-body', 'b-body']);
+    expect(bodies.map(b => b.value)).toEqual(['a', 'b']);
     expect(bodies.every(b => b.annotationId === 'a')).toBe(true);
-    expect(store.getBody('b-body')?.value).toBe('b');
+    expect(bodies[0]!.id).toBe('a-body');
+    expect(bodies[1]!.id).not.toBe('b-body');
+    expect(store.getBody(bodies[1]!.id)?.value).toBe('b');
+  });
+
+  it('keeps merged bodies in the store index after undo and redo', () => {
+    const { plugin, store, undoStack } = setup(overlapping());
+    plugin.mergeSelected();
+    const mergedId = store.getAnnotation('a')!.bodies[1]!.id;
+
+    undoStack.undo();
+    expect(store.getBody('b-body')?.annotationId).toBe('b');
+
+    undoStack.redo();
+    expect(store.getAnnotation('a')!.bodies.map(b => b.id)).toEqual(['a-body', mergedId]);
+    expect(store.getBody(mergedId)).toMatchObject({ value: 'b', annotationId: 'a' });
+  });
+
+  it('does not add IDs to exported W3C bodies that had none', () => {
+    const [a, b] = overlapping() as [RuntimeImageAnnotation, RuntimeImageAnnotation];
+    const [body] = parseW3CBodies({ value: 'b' }, 'b');
+    const { plugin, store } = setup([a, { ...b, bodies: [{ ...body!, annotationId: 'b' }] }]);
+    plugin.mergeSelected();
+
+    const { bodies } = store.getAnnotation('a')!;
+    expect(bodies[1]!.id).not.toBe(body!.id);
+    expect(store.getBody(bodies[1]!.id)?.value).toBe('b');
+    expect(serializeW3CBodies(bodies)).toEqual([{ id: 'a-body', value: 'a' }, { value: 'b' }]);
   });
 
   it('supports the other body merge options', () => {
     const merge = (options: Parameters<ReturnType<typeof BooleanOperations>['mergeSelected']>[0]) => {
       const { plugin, store } = setup(overlapping());
       plugin.mergeSelected(options);
-      return store.getAnnotation('a')!.bodies.map(b => b.id);
+      return store.getAnnotation('a')!.bodies;
     }
 
-    expect(merge({ strategy: 'keep_first_bodies' })).toEqual(['a-body']);
-    expect(merge({ bodies: [{ id: 'custom' }] })).toEqual(['custom']);
-    expect(merge({ bodies: selected => selected[1]!.bodies })).toEqual(['b-body']);
+    expect(merge({ strategy: 'keep_first_bodies' }).map(b => b.id)).toEqual(['a-body']);
+    expect(merge({ bodies: [{ id: 'custom' }] }).map(b => b.id)).toEqual(['custom']);
+
+    const fromDeleted = merge({ bodies: selected => selected[1]!.bodies });
+    expect(fromDeleted.map(b => b.value)).toEqual(['b']);
+    expect(fromDeleted[0]!.id).not.toBe('b-body');
   });
 
 });
