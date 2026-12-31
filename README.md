@@ -33,8 +33,8 @@ const anno = createOpenSeadragonAnnotator(viewer, {
   multiSelect: true
 });
 
-// Initialize the plugin
-const booleanOps = BooleanOperations(anno);
+// Add the plugin
+const booleanOps = anno.addPlugin(BooleanOperations);
 
 // Merge example
 document.getElementById('merge').addEventListener('click', () => {
@@ -55,7 +55,7 @@ document.getElementById('subtract').addEventListener('click', () => {
 | canSubtractSelected() | Checks if the current selection allows subtraction (without producing an empty shape). |
 | mergeSelected(opts?: MergeOptions) | Merges all currently selected annotations. Accepts [MergeOptions](#mergeoptions) to control how annotation bodies are handled. |
 | subtractSelected() | Keeps the first selected annotation, clipping its geometry by subtracting all others. **All other selected annotations are deleted.** Selection order matters. |
-| destroy() | Disposes the plugin. |
+| destroy() | Removes the plugin. Happens automatically when the annotator is destroyed. |
 
 Both operations set `modified` and `modifiedBy` on the resulting annotation, the same way as when a user edits a shape.
 
@@ -98,6 +98,6 @@ Bodies taken over from the deleted annotations get a new ID. Bodies of the first
 
 ## Migrating from 0.x
 
-- Rename `mountPlugin` to `BooleanOperations`.
+- Replace `mountPlugin(anno)` with `anno.addPlugin(BooleanOperations)`.
 - Points, open polylines and annotations on different images are now refused. Previously, points caused an error, and open polylines were closed implicitly.
 - Rectangle rotation is now taken into account.
