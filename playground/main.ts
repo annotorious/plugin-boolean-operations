@@ -77,7 +77,7 @@ const annotator = createOpenSeadragonAnnotator(viewer, {
   style: BASE_STYLE
 });
 
-const booleanOps = BooleanOperations(annotator);
+const booleanOps = annotator.addPlugin(BooleanOperations);
 
 /** Samples: overlapping rectangles and a polygon, relative to image size **/
 

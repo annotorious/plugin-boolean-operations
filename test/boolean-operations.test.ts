@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseW3CBodies, serializeW3CBodies, type AnnotatorPlugin } from '@annotorious/core';
-import { computeArea, type RuntimeImageAnnotation } from '@annotorious/core-image';
+import { createPluginManager, parseW3CBodies, serializeW3CBodies } from '@annotorious/core';
+import { computeArea, type ImageAnnotation, type RuntimeImageAnnotation, type W3CImageAnnotation } from '@annotorious/core-image';
 import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import { BooleanOperations } from '../src';
+import { BooleanOperations, type BooleanOperationsInstance } from '../src';
 import { annotation, createAnnotator, ellipse, point, polygon, polyline, rectangle, USER } from './fixtures';
 
-// Compile-time check: must be a valid plugin for a real annotator
-BooleanOperations satisfies AnnotatorPlugin<OpenSeadragonAnnotator>;
+// Compile-time check: real annotators must accept the plugin, with or without format adapter
+export const typecheck = (
+  anno: OpenSeadragonAnnotator,
+  w3c: OpenSeadragonAnnotator<ImageAnnotation, W3CImageAnnotation>
+): BooleanOperationsInstance[] => [
+  anno.addPlugin(BooleanOperations),
+  w3c.addPlugin(BooleanOperations)
+];
 
 const setup = (annotations: RuntimeImageAnnotation[], selected?: string[]) => {
   const anno = createAnnotator(annotations, selected);
@@ -26,6 +32,17 @@ const warn = vi.spyOn(console, 'warn');
 beforeEach(() => { warn.mockReset(); });
 
 afterEach(() => { vi.useRealTimers(); });
+
+it('can be added and removed through the plugin manager', () => {
+  const anno = createAnnotator(overlapping());
+  const plugins = createPluginManager();
+
+  const plugin = plugins.add(anno, BooleanOperations);
+  plugin.mergeSelected();
+  expect(anno.store.getAnnotations().map(a => a.id)).toEqual(['a']);
+
+  expect(() => { plugin.destroy(); plugins.destroy(); }).not.toThrow();
+});
 
 describe('mergeSelected', () => {
 

@@ -30,12 +30,4 @@ export interface BooleanOperationsInstance extends MountedPlugin {
   /** Subtracts all other selected annotations from the first one, and deletes them **/
   subtractSelected(): void;
 
-  destroy(): void;
-
-  /**
-   * @deprecated Use `destroy`. Only exists because the plugin contract in
-   * `@annotorious/core` 4.0.0-preview.1 (and the React bindings) requires it.
-   */
-  unmount(): void;
-
 }

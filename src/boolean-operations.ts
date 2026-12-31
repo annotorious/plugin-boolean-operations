@@ -10,7 +10,11 @@ import type { BooleanOperationsAnnotator, BooleanOperationsInstance, MergeOption
 const mintBodyId = (originalId: string) =>
   originalId.startsWith('temp-') ? `temp-${crypto.randomUUID()}` : crypto.randomUUID();
 
-/** Merge and subtract the shapes of selected annotations **/
+/**
+ * Merge and subtract the shapes of selected annotations.
+ *
+ * @example const booleanOps = anno.addPlugin(BooleanOperations);
+ */
 export const BooleanOperations = (anno: BooleanOperationsAnnotator): BooleanOperationsInstance => {
 
   const { store, state } = anno;
@@ -107,8 +111,7 @@ export const BooleanOperations = (anno: BooleanOperationsAnnotator): BooleanOper
     canSubtractSelected,
     mergeSelected,
     subtractSelected,
-    destroy,
-    unmount: destroy
+    destroy
   }
 
 }
